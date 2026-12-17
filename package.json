@@ -1,0 +1,17 @@
+{
+  "name": "torrez-maldonado-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CRM inmobiliario Torrez & Maldonado",
+  "scripts": {
+    "android:init": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}
