@@ -9,6 +9,8 @@
   const PROPERTIES_TABLE = "crm_properties";
   const PHOTO_BUCKET = "crm-property-photos";
   let supabaseClient = null;
+  let realtimeChannel = null;
+  let realtimeRefreshTimer = null;
   let currentUser = null;
   let activeAuthMode = "login";
   let appliedAuthUserId = null;
@@ -390,6 +392,33 @@
     }
     return true;
   }
+  function stopRealtimeSync() {
+    if (realtimeRefreshTimer) window.clearTimeout(realtimeRefreshTimer);
+    realtimeRefreshTimer = null;
+    if (realtimeChannel && supabaseClient) void supabaseClient.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+  function startRealtimeSync() {
+    if (!supabaseClient || !currentUser) return;
+    stopRealtimeSync();
+    const userId = currentUser.id;
+    const scheduleRefresh = () => {
+      if (realtimeRefreshTimer) window.clearTimeout(realtimeRefreshTimer);
+      realtimeRefreshTimer = window.setTimeout(() => {
+        realtimeRefreshTimer = null;
+        if (!currentUser || currentUser.id !== userId || document.hidden || !navigator.onLine) return;
+        if (Array.from(document.querySelectorAll("dialog[open]")).length) return;
+        void refresh();
+      }, 500);
+    };
+    realtimeChannel = supabaseClient.channel("crm-live-" + userId)
+      .on("postgres_changes", { event:"*", schema:"public", table:CLOUD_TABLE, filter:"owner_id=eq." + userId }, scheduleRefresh)
+      .on("postgres_changes", { event:"*", schema:"public", table:PROPERTIES_TABLE, filter:"owner_id=eq." + userId }, scheduleRefresh)
+      .on("postgres_changes", { event:"*", schema:"public", table:"crm_tasks", filter:"owner_id=eq." + userId }, scheduleRefresh)
+      .on("postgres_changes", { event:"*", schema:"public", table:"crm_appointments", filter:"owner_id=eq." + userId }, scheduleRefresh)
+      .subscribe();
+  }
+
   async function updateAuthView(session) {
     const user = session?.user || null;
     const id = user?.id || "";
@@ -404,8 +433,10 @@
     if (user) {
       $("accountEmail").textContent = user.email || "Sesión activa";
       await refresh();
+      startRealtimeSync();
       updateReaderPendingNotice();
     } else {
+      stopRealtimeSync();
       leads = [];
       properties = []; renderStats(); renderLeads(); void renderProperties(); renderCalendar(); renderReminders();
     }
