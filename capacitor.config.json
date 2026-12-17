@@ -1,0 +1,9 @@
+{
+  "appId": "com.torrezmaldonado.crm",
+  "appName": "Torrez & Maldonado CRM",
+  "webDir": "www",
+  "backgroundColor": "#080808",
+  "android": {
+    "allowMixedContent": false
+  }
+}
