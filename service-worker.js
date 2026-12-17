@@ -1,5 +1,5 @@
 
-const CACHE = "crm-capture-shell-v25";
+const CACHE = "crm-capture-shell-v26";
 
 const SHELL = [
   "./",
